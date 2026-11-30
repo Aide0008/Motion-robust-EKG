@@ -7,8 +7,6 @@ code. The Python in [`analysis/ecgdn.py`](../analysis/ecgdn.py) mirrors the Java
 **Notation.** `fs = 250 Hz` is the sample rate, `dt = 1/fs = 4 ms`. `x[k]` is sample number `k`. "Pin mV" means millivolts
 at the amplifier output pin (what the ESP32 reads); "electrode mV" = pin mV / 1100 (the AD8232 module's gain).
 
-Each section ends with a few **check yourself** questions. If you can answer them without looking, you understand it.
-
 ---
 
 ## 1. Sampling, the ADC and aliasing
@@ -107,9 +105,6 @@ The tracker is a low-pass with cutoff $f_c = 1/(2\pi\tau)$, so $v$ is a **high-p
 ~1 Hz. Diagnostic ECG standards recommend a much lower cutoff (see the reading list); a monitor can use more. Distortion is why
 the Review mode uses the zero-phase version.
 
-> **Check yourself:** Derive $f_c = 1/(2\pi\tau)$ for the filter above (hint: continuous-time first-order low-pass $H(s) = 1/(1+s\tau)$).
-> Why is a *causal* 0.45 Hz high-pass more harmful to the ST segment than a zero-phase 0.5 Hz one?
-
 ---
 
 ## 4. Estimating noise robustly, and finding the QRS
@@ -138,9 +133,6 @@ most clean ECG energy is below 15 Hz, so the >15 Hz part is mostly noise.
 `qrs_mask`: band-pass 8-25 Hz (zero-phase), take $|\cdot|$, smooth over 60 ms ("envelope"), compare to $\kappa \times$ its own running 3 s
 median ($\kappa = 2$), and widen the result by ±70 ms. Inside the mask the Kalman filter is allowed to change quickly (section 5);
 outside it must stay smooth.
-
-> **Check yourself:** Why use the *median* of the envelope as the reference rather than its mean? What would happen to the mask
-> if the heart rate doubled?
 
 ---
 
@@ -213,11 +205,6 @@ future to learn from. A longer lag buys accuracy; 0.5 s is long relative to the 
 
 $q_l=300$, $q_h=8\cdot10^4$, $\rho=1.5$, $\kappa=2$ were tuned on real flex noise so the R-wave height stays ≥ 95 % while SNR
 improves (see RESULTS.md). Tuning against a single subject is a limitation, not a result.
-
-> **Check yourself:** (1) What happens to the filtered curve as $q\to\infty$? As $R\to\infty$? (2) Verify $Q_d$ by integrating
-> $\int_0^{dt} \Phi(\tau)\,\begin{bmatrix}0&0\\0&q\end{bmatrix}\Phi(\tau)^\top d\tau$ with $\Phi(\tau)=\begin{bmatrix}1&\tau\\0&1\end{bmatrix}$ (hint: you get the matrix above with
-> $dt^3/3$ in the corner). (3) The test `test_kalman_reproduces_a_noiseless_ramp` allows a larger error in the first samples - why?
-
 ---
 
 ## 6. Beat detection and heart rate
@@ -240,9 +227,6 @@ barely moves it.
 
 **Limit.** A detector tuned on clean data can report a plausible BPM from noise. When the real beats are invisible (the standing
 test) the readout cannot be trusted; a signal-quality gate is future work.
-
-> **Check yourself:** Why square the derivative? Why a refractory period of 0.28 s, and what heart rate would exceed it? What does
-> the median-RR BPM do with one missed beat compared with a mean-RR BPM?
 
 ---
 
@@ -278,9 +262,6 @@ indicator need smoothing and hysteresis.
 One amplifier, one electrode at a time: the firmware switches electrode when it sees (a) leads-off, (b) the signal far from its baseline for 150 ms, (c) a rail hit, or (d) the noise tracker 2× above that electrode's own learned reference for 1 s. Each switch costs ≈ 2.5 s of
 settling and the idle electrode's noise is unknown - which is why the two-amplifier design reads both at once.
 
-> **Check yourself:** Why divide noise by amplitude? Give a case where it chooses the wrong board. Why must the switch rule have a
-> minimum dwell time?
-
 ---
 
 ## 8. Interference: where hum and "walking noise" come from
@@ -298,14 +279,10 @@ capacitance. Slow shifts look like baseline wander; fast ones look like bursts.
 **Redundancy needs independence.** Two boards sharing LA and RL showed a 0.96 correlation in the 36-46 s standing window: a disturbance at a shared electrode hits both
 boards identically, so switching between them cannot help. True redundancy needs independent electrodes for every input.
 
-> **Check yourself:** Estimate the hum for $i_d=10$ nA and $\Delta Z_e = 20$ kΩ versus 200 kΩ. What does that say about
-> reusing electrodes?
-
 ---
 
 ## 9. What has *not* been validated
 
-- All real data are from one person, mostly lying down, in one place.
 - Denoiser parameters were tuned on that data; improvements on **synthetic** data (+13 dB) are far larger than on real flex noise (≈ +2.5 dB) because real muscle noise overlaps the P/T band.
 - No comparison against a reference ECG device or an annotated database (e.g. PhysioNet's MIT-BIH Arrhythmia and Noise Stress Test databases) has been done yet.
 - Not a medical device; no claim about diagnosing anything.
