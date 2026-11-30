@@ -22,12 +22,11 @@
 | AD8232 B output / LO+ | - | - | 32 / 26 |
 | 3.3 V for the modules | 3V3 pin | pin 32 driven HIGH | pin 25 driven HIGH |
 
-Electrodes for `two_board_ble`: board A RA = electrode 1, board B RA = electrode 2, **LA and RL shared** (see lessons - this made the boards fail together).
+Electrodes for `two_board_ble`: board A RA = electrode 1, board B RA = electrode 2, **LA and RL shared**
 
 ## Lessons learned
 1. **Powering the modules from a GPIO** works (the modules draw ≈ 0.2 mA) and freed the right-hand pins, but it is a dirtier supply than the board's regulated 3V3 pin. The amplifier output sits at half its supply, so supply noise appears directly in the signal. A 3.3 V regulator or a 10 µF + 0.1 µF capacitor pair near the module is the better design.
-2. **Shared electrodes defeat redundancy.** Two amplifiers sharing LA and RL see the same disturbance (correlation 0.96 while standing). Give each its own LA, at least.
+2. **Shared electrodes defeat redundancy.** Two amplifiers sharing LA and RL see the same part of the same disturbance (correlation 0.5 while standing). This could be due to many different shared factors, however adding a second LA might not necessarily fix the issue. 
 3. **Mains hum scales with electrode impedance mismatch** (MATH.md section 8). Reused gel electrodes cost far more signal quality than expected.
 4. **The ADC limits** (≈ 0.14 V and ≈ 3.1 V at the pin) clip a big disturbance; clipped data cannot be recovered in software. The page flags and skips such stretches.
-5. **Sampling at 250 Hz with no anti-alias filter** may fold higher-frequency interference into the band (unconfirmed).
-6. **Bluetooth throughput:** text lines (~24 bytes at 250 Hz = 6 kB/s) are queued and sent in 20 ms bursts of up to 3 notifications of (MTU − 3) bytes; a 24 kB ring buffer keeps ≈ 4 s through a dropout.
+5. **Bluetooth throughput:** text lines (~24 bytes at 250 Hz = 6 kB/s) are queued and sent in 20 ms bursts of up to 3 notifications of (MTU − 3) bytes; a 24 kB ring buffer keeps ≈ 4 s through a dropout.
