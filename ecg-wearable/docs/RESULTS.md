@@ -1,6 +1,6 @@
 # Results, including what did not work
 
-Everything below is from **one person (the author), one setup, mostly lying down**. There is no ground-truth reference
+Everything below is from **Two people (mainly author), one setup**. There is no ground-truth reference
 recording, so "SNR" figures on real data are relative to a filtered estimate, not to a certified device. Treat these as
 engineering notes from a prototype, not as validation.
 
@@ -34,7 +34,7 @@ only because the synthetic noise is idealised band-limited noise at 20-100 Hz - 
 | Typical sample-to-sample step (median) | 19 | 237 (B: 273) |
 
 Nov 17 was about **10-20× noisier at rest** than Nov 15, depending on the measure. What changed between the two setups: the 3.3 V supply came from a GPIO pin instead of the regulated 3V3 pin,
-a new breadboard layout with more loose wire, reused gel electrodes, and two boards sharing the LA and RL electrodes. The cause has not been isolated yet (see "Next steps").
+a new breadboard layout with more loose wire, reused gel electrodes, and two boards sharing the LA and RL electrodes. The cause was identified to be reused electrodes, and when I switched to new ones the noise dropped back down to nromal levels. 
 
 | While standing (36-46 s) | |
 |---|---|
@@ -53,9 +53,8 @@ a new breadboard layout with more loose wire, reused gel electrodes, and two boa
 
 ## 3. Next steps that would turn this into evidence
 
-1. Isolate the noise: one change at a time (real 3V3 supply, fresh electrodes, separate LA per board, battery power), 10 s at rest each, same metrics as above.
-2. Anti-alias: sample at ≥ 1 kHz, decimate digitally to 250 Hz; see if the 45-50 Hz band changes.
-3. Validate on public data with labels: PhysioNet MIT-BIH Arrhythmia Database with the Noise Stress Test Database; report beat-detection sensitivity and positive predictive value
+1. Anti-alias: No band was found above 250 hz after switching to 1khz and therefore no need for antialiasing. 
+2. Validate on public data with labels: PhysioNet MIT-BIH Arrhythmia Database with the Noise Stress Test Database; report beat-detection sensitivity and positive predictive value
    (AAMI EC57 style) and SNR improvement against standard baselines (band-pass, wavelet) at several noise levels.
-4. Walking test with an accelerometer to use motion as a noise reference.
-5. Compare against a reference recording (e.g. a consumer single-lead device) on the same person.
+3. Walking test with an accelerometer to use motion as a noise reference.
+4. Compare against a reference recording (e.g. a consumer single-lead device) on the same person.
