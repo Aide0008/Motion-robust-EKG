@@ -153,10 +153,6 @@ What I took from it: the software behaved as designed, but no filter helps when 
 
 ## Results and Limitations
 
-![Standing (clean) versus moving (motion artifact), board A](images/fig9_beats_clean_vs_motion.png)
-
-*Same device and detector, standing still (top) and moving (bottom). Orange triangles are detected beats; the bar below each trace is the signal-quality label (green good, amber fair, red poor).*
-
 Two-board recordings at 250 Hz, 15-32 s each.
 
 | Condition | Heart rate | Beat-to-noise (A / B) | Boards agree* |
