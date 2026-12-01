@@ -55,6 +55,20 @@ I wanted a holter monitor that keeps a continuous clean single-lead trace even w
 
 [Back To The Top](#motion-robust-wearable-ecg)
 
+## Key Findings
+
+Standing (clean) versus moving (motion artifact), board A
+
+![Findings](images/fig10_Findings.png)
+
+*Figure: the same device and the same detector on a recording made standing still (top) and while moving (bottom). Orange triangles are detected beats. The bar along the bottom is the signal-quality label for the surrounding 5 s.*
+
+- With the electrodes well placed, both boards recorded clear beats in four conditions (lying still, slow breathing, standing). Standing gave 20 beats in 15 s on both boards, at the same rate (75 bpm).
+- Motion is the main unsolved problem. During movement and while flexing, noise between beats was about four times higher than at rest, and beats could not be picked out reliably even by eye.
+- The device now says when it cannot be trusted: a signal-quality label marks the stretches where the heart rate should not be believed, instead of showing a confident number.
+- Powering the board from a battery lowered noise in the 40-55 Hz range by roughly 14 times compared with an earlier laptop-powered recording (one recording each; not yet repeated under identical conditions).
+- Aliasing was ruled out as the main noise source: a test at 1000 samples per second found no meaningful energy between 125 and 500 Hz. So there was no need for any anti-aliasing 
+
 ## My Contribution
 
 This section is a first-person log of what I did and what I learned. Working on this project alone means that the entire project is based on my contributions 
@@ -123,10 +137,51 @@ What I took from it: the software behaved as designed, but no filter helps when 
 
 ## Results and Limitations
 
-- The denoiser is tested on synthetic data with 10 automated tests, including parity between the Python and JavaScript versions.
-- On real recordings while lying still, beats are clear. While standing, they are not.
-- Board-selection thresholds are guesses.
-- It is single-lead and has no clinical validation.
+### Results
+
+**Test setup.** Recordings were made with the two-board setup at 250 samples per second. The left-arm (LA) to right-arm (RA) electrode distance was about 7 cm, and the two RA electrodes were 5-7 cm apart. [Who was recorded and where on the body the electrodes were placed.] Each recording is 15-32 s long, so the numbers below describe these recordings and not long-term performance.
+
+![Standing (clean) versus moving (motion artifact), board A](images/fig9_beats_clean_vs_motion.png)
+
+*Figure: the same device and the same beat detector on a recording made standing still (top) and while moving (bottom). Orange triangles are detected beats. The bar along the bottom is the signal-quality label (green good, amber fair, red poor) for the surrounding 5 s.*
+
+| Condition | Length | Heart rate | Beat-to-noise ratio (board A / B) | Boards agree on beats* |
+|---|---|---|---|---|
+| Still, battery power | 32 s | 65 bpm | 21 / 24 | 0.96 |
+| Still, laptop power | 15 s | 63 bpm | 20 / 19 | 0.91 |
+| Slow breathing | 25 s | 75 bpm | 11 / 14 | 0.98 |
+| Standing | 15 s | 75 bpm | 24 / 20 | 1.00 |
+| Flexing muscles | 29 s | not reliable | 5 / 5 | 0.64 |
+| Moving | 18 s | not reliable | 6 / 6 | 0.64 |
+
+Beat-to-noise ratio is the median beat height divided by the noise level between beats, measured on the signal band-passed from 5 to 20 Hz, in millivolts at the amplifier output pin.
+*Agreement is the F1 score (1.00 is perfect) between the beats found independently on board A and on board B, counting two beats as the same if they fall within 40 ms.
+
+**What the recordings show**
+
+- **Rest, breathing and standing give clear beats on both boards.** Standing gave 20 beats in 15 s on both boards, at the same rate.
+- **Flexing and moving are about 3-5 times worse** in beat-to-noise ratio. The trace is dominated by motion artifact, and for flexing also by muscle activity. The beats cannot be picked out reliably, even by eye.
+- **Simple filtering helps only a little.** Band-passing the moving recording from 10 to 25 Hz raised the ratio on board A from about 6 to about 10, still well below the resting recordings. Averaging the two boards did not help, because most of the noise during movement is shared between them.
+- **The device now flags what it cannot read.** The signal-quality label marked the flexing recording as almost entirely poor and the moving recording as mostly fair or poor, while the resting and standing recordings were mostly good. A heart rate shown for a poor stretch should not be trusted.
+
+**Change since my first standing test.** My first standing test (Nov 17) lost most of the beats. Both boards were at their amplifier limits for much of it, and the spectrum had strong peaks near 22 and 45 Hz. Later standing recordings were clean. Between those tests I changed several things at once: the power source (battery instead of laptop USB power), the electrode placement and spacing, the right-arm connections on board B, and [the third electrode, if you changed it]. I cannot say which change mattered most. On battery power the 40-55 Hz band was about 14 times smaller than in the Nov 17 recording, and the 60 Hz mains band about half as large. These came from different sessions, so I treat the 14x as a lead to be repeated under identical conditions, not as a result.
+
+**Aliasing check.** At 250 samples per second, anything above 125 Hz can fold into the band being measured. To test for this I sampled at 1000 samples per second and looked at the spectrum up to 500 Hz. [Your result in your own words: nothing meaningful between 125 and 500 Hz, and the spike near 50 Hz stayed at the same frequency.] So aliasing from that range is not the main noise source here. The test does not rule out noise faster than 500 Hz.
+
+**Board switching.** Adding averaging and a minimum dwell time cut the number of board switches from 118 to 8 in one test [which recording]. The switching thresholds are untuned guesses.
+
+### Limitations
+
+- **Not validated against a reference.** There is no comparison with a commercial ECG and no hand-labelled beats. Beat detection was checked by seeing whether the two boards, which have independent noise at rest, find the same beats. That is a consistency check, not proof of accuracy.
+- **Very small sample.** [Number of people] were recorded, each for under a minute per condition. Nothing here shows how it performs on other people, other skin types, or over hours.
+- **Motion is not solved.** The moving and flexing recordings remain unreadable. I have not separated the cause into cable motion, skin-electrode motion and muscle activity, so I cannot say how much of it a patch design with no long leads would remove.
+- **The shared left-arm electrode.** In my Nov 17 standing test both boards failed together, with a correlation of 0.96. That is consistent with a shared LA electrode being a single point of failure, but two boards stuck at their amplifier limits would also correlate, so it does not prove the cause. In later recordings the boards' noise was mostly independent at rest (correlation about -0.35 to -0.08) and rose to about 0.55 during movement. Giving each board its own LA electrode is a planned test.
+- **Noise sources are not identified.** The peaks near 22 and 45 Hz (laptop power) and near 33 and 66 Hz (battery power) have unknown origins. Power-supply switching noise and aliasing of faster interference are hypotheses I have not yet tested.
+- **Hobby-grade hardware.** The ESP32's built-in 12-bit converter is noisy and nonlinear. A dedicated digital ECG front end would take it out of the signal path.
+- **Board B has not been stable in every session.** One recording had it stuck at its amplifier limit because of a poor right-arm connection. [Current status.]
+- **Thresholds were tuned on a few recordings.** The signal-quality cut-offs come from six recordings of one person and need re-checking on new data. The web monitor still uses an earlier, simpler beat detector. The improved detector with the quality label is implemented and tested in Python (`analysis/beats.py`).
+- **Bluetooth** is implemented but [not yet validated on hardware].
+- **Not a medical device.** This is a learning and research prototype with no clinical validation. It must not be used to make health decisions.
 
 More detail is in [docs/RESULTS.md](docs/RESULTS.md).
 
