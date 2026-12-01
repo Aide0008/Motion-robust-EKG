@@ -31,12 +31,10 @@ An electrocardiogram (ECG) records the heart's electrical activity through elect
 
 ### What this project is
 
-I wanted a wearable that keeps a continuous single-lead trace even while the wearer moves. The approach has two halves:
+I wanted a holter monitor that keeps a continuous clean single-lead trace even while if the person is active. The approach has two halves:
 
 1. **Hardware redundancy.** Two AD8232 boards with separate electrodes record at the same time, so if one fails, the other may still be good.
 2. **Software that adapts to noise.** A browser page filters each board, estimates how noisy it is, smooths the trace more when it is noisy and less during the sharp QRS spike, and switches to the better board automatically.
-
-Everything is documented in a teaching style because the other goal of the project is for me to understand every equation in it.
 
 [Back To The Top](#motion-robust-wearable-ecg)
 
@@ -59,19 +57,19 @@ Everything is documented in a teaching style because the other goal of the proje
 
 ## My Contribution
 
-This section is a first-person log of what I did and what I learned. It is the part I most want a reader to see.
+This section is a first-person log of what I did and what I learned. Working on this project alone means that the entire project is based on my contributions 
 
 ### 1. Getting a signal at all
 
-The AD8232 outputs an analog voltage centred at half the supply, with a gain of about 1100. The ESP32 reads it with its ADC. The first lesson was which pins to use: the ESP32's ADC2 pins stop working for analog reads when WiFi or Bluetooth is on, so I moved everything to ADC1 pins (32, 33, 34, 35, 36, 39). Details are in [docs/HARDWARE.md](docs/HARDWARE.md).
+The AD8232 outputs an analog voltage centred at half the supply, with a gain of about 1100. The ESP32 reads it with its ADC. The first lesson was wiring a breadboard. Ensuring that everything was connected properly was pivotal since the ECG is based on the change in voltages, so any loose connection would give useless data. Next was how to overcome the constraint of having a breadboard too small for the ESP32 limiting me to only one side. I learned which pins to use: the ESP32's ADC2 pins stop working for analog reads when WiFi or Bluetooth is on, so I moved everything to ADC1 pins (32, 33, 34, 35, 36, 39). Details are in [docs/HARDWARE.md](docs/HARDWARE.md).
 
 ### 2. Understanding sampling and aliasing
 
-Sampling at 250 Hz means anything above 125 Hz folds back into the visible range. The ESP32 has no anti-alias filter in front of its ADC, so interference above 125 Hz can appear as a false signal below it. A 300 Hz tone shows up at 50 Hz, as Figure 2 shows.
+Sampling at 250 Hz means anything above 125 Hz folds back into the visible range. The ESP32 has no anti-alias filter in front of its ADC, so interference above 125 Hz can appear as a false signal below it. A 300 Hz tone shows up at 50 Hz, as Figure 2 shows. To ensure that no such effect was happening, I upped the sampling to 1000 Hz and read if there were any bands above the 250 hz. Seeing that there was nothing help me confirm that folding was not the cause of more noise. 
 
 ![Aliasing](images/fig2_aliasing.png)
 
-*Figure 2: Aliasing. I have not yet tested whether this explains the 40-55 Hz noise I see while standing; see the limitations below.*
+*Figure 2: Aliasing. Data simulated to emulate my test at 1 kHz*
 
 ### 3. Filtering without moving the beat
 
