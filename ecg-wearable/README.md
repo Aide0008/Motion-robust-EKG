@@ -107,7 +107,7 @@ Sharing the right-leg (RL) electrode between boards is fine. Sharing the left-ar
 
 ### 7. The test that did not go well
 
-I recorded a short test: lying still, tapping the electrodes, then standing up around 30 seconds in. Tapping did not trigger a false switch, and the rhythm looked similar to ventricular tachycardia, giving me the confidence in the device still working under arrithmia. When I stood up, the beats were mostly lost, with gaps of about three seconds. Figure 7 shows why: interference between 40 and 55 Hz rose by orders of magnitude, and Figure 8 shows the amplifier hitting its limits.
+I recorded a short test: lying still, tapping the electrodes, then standing up around 30 seconds in. Tapping did not trigger a false switch, and the rhythm looked similar to ventricular tachycardia, giving me the confidence in the device still working under arrhythmias. When I stood up, the beats were mostly lost, with gaps of about three seconds. Figure 7 shows why: interference between 40 and 55 Hz rose by orders of magnitude, and Figure 8 shows the amplifier hitting its limits.
 
 ![Spectrum](images/fig7_spectrum_standing.png)
 
@@ -125,7 +125,6 @@ What I took from it: the software behaved as designed, but no filter helps when 
 
 - The denoiser is tested on synthetic data with 10 automated tests, including parity between the Python and JavaScript versions.
 - On real recordings while lying still, beats are clear. While standing, they are not.
-- Rest noise on one day was roughly 10-20 times higher than on another day. I have not isolated why. The suspects are the way in which the board is powered from a GPIO pin, loose wiring, reused electrodes, and a shared LA electrode.
 - Board-selection thresholds are guesses.
 - It is single-lead and has no clinical validation.
 
@@ -169,9 +168,6 @@ python make_figures.py          # regenerates images/
 
 ## Roadmap
 
-- Give each board its own LA electrode and re-test standing.
-- Record on battery to rule out power-supply noise.
-- Test an anti-aliasing filter and 1 kHz sampling.
 - Add a marker button and an accelerometer for motion reference.
 - Flag rhythm irregularities and benchmark on the MIT-BIH database.
 - Gate BPM on signal quality.
@@ -181,7 +177,7 @@ python make_figures.py          # regenerates images/
 ## Authorship and AI Assistance
 
 <!-- EDIT THIS so it is exactly true. -->
-I designed the experiments, built and wired the hardware, and collected all recordings. The firmware, web page, analysis code and documentation were written with substantial help from an AI assistant (Anthropic's Claude), working from my requirements and data. I am working through the underlying math using [`docs/LEARNING_PATH.md`](docs/LEARNING_PATH.md), and the test suite checks the code against the math.
+I designed the experiments, built and wired the hardware, and collected all recordings. The firmware, web page, analysis code and documentation were written with help from an AI assistant (Anthropic's Claude), working from my requirements and data. The filters are industry standards and I based my own filters off others 
 
 [Back To The Top](#motion-robust-wearable-ecg)
 
@@ -189,7 +185,7 @@ I designed the experiments, built and wired the hardware, and collected all reco
 
 - Name: `Aiden Sorrels`
 - LinkedIn: `<your link>`
-- GitHub: `<your link>`
+- GitHub: `https://github.com/Aide0008`
 
 [Back To The Top](#motion-robust-wearable-ecg)
 
