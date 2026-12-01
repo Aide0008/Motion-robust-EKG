@@ -171,6 +171,8 @@ python make_figures.py          # regenerates images/
 - Add a marker button and an accelerometer for motion reference.
 - Flag rhythm irregularities and benchmark on the MIT-BIH database.
 - Gate BPM on signal quality.
+- Design PCB board to eliminate need for wires
+- Create a CAD model of the housing
 
 [Back To The Top](#motion-robust-wearable-ecg)
 
