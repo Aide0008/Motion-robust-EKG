@@ -1,3 +1,4 @@
+# This is based on older data, new data is under readme.md 
 # Results, including what did not work
 
 Everything below is from **Two people (mainly author), one setup**. There is no ground-truth reference
