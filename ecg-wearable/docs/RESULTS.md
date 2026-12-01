@@ -1,61 +1,49 @@
-# This is based on older data, new data is under readme.md 
-# Results, including what did not work
+> The summary of results is in the [main README](../README.md). This file has the detailed analysis.
 
-Everything below is from **Two people (mainly author), one setup**. There is no ground-truth reference
-recording, so "SNR" figures on real data are relative to a filtered estimate, not to a certified device. Treat these as
-engineering notes from a prototype, not as validation.
+---
 
-## 1. Single amplifier + electrode multiplexer (Nov 15 recording, 4.5 min, electrode C0 then C1)
+## Later recordings (Nov 25-26)
 
-| Finding | Number |
-|---|---|
-| Electrode C0 at rest | clean ECG, negative-going QRS about −0.8 to −0.9 mV, ≈ 60 bpm |
-| Electrode C1 at rest | weak: R wave about 0.3-0.5 mV |
-| Noise meter at rest vs flexing the pectoral muscles | 0.017 mV vs 0.09-0.12 mV (5-7×) |
-| Share of flex-noise power at 0.5-5 Hz (the P/T band) | 45-60 % |
-| Ideal linear (Wiener) filter, best possible SNR gain | ≈ +4 dB, but it flattens R waves to 62-83 % of their height |
-| Original Kalman setting | ≈ +2 dB |
-| Retuned Kalman (ql 300, qh 8·10⁴, ρ 1.5, κ 2) | ≈ +2.5 dB, R-wave height ≥ 95 % |
-| Beat detector on the *raw* signal | 96-100 % of beats right |
+Six recordings with the two-board setup at 250 samples per second. The left-arm (LA) to right-arm (RA) distance was about 7 cm, and the two RA electrodes were 5-7 cm apart. [Who was recorded, and where the electrodes went.]
 
-**Why the first auto-switch rule never fired.** It reacted to excursions of ~700 mV at the pin; flex noise only swung ±350 mV, so it never
-switched even though the trace was clearly worse. The fix was a noise-level trigger (running median of the sample-to-sample step, compared with that
-electrode's own learned reference). In simulation built from the recorded noise: no false switches at rest (110 s and 10 min), one switch ≈ 2.6 s after flex began on the
-active electrode, none when the *idle* electrode was flexed, and the expected switch-back behaviour. Not yet tested on hardware over a long walk.
+| Condition | Length | Heart rate | Beat-to-noise (A / B) | Boards agree on beats |
+|---|---|---|---|---|
+| Still, battery power | 32 s | 65 bpm | 21 / 24 | 0.96 |
+| Still, laptop power | 15 s | 63 bpm | 20 / 19 | 0.91 |
+| Slow breathing | 25 s | 75 bpm | 11 / 14 | 0.98 |
+| Standing | 15 s | 75 bpm | 24 / 20 | 1.00 |
+| Flexing muscles | 29 s | not reliable | 5 / 5 | 0.64 |
+| Moving | 18 s | not reliable | 6 / 6 | 0.64 |
 
-**Takeaway.** The denoiser's real-world gain is modest because muscle noise overlaps the P/T wave band. The synthetic demo (`analysis/demo_denoise.py`) shows +13 dB
-only because the synthetic noise is idealised band-limited noise at 20-100 Hz - **do not quote the synthetic number as a result**.
+**Definitions.** *Beat-to-noise* is the median beat height divided by the noise level between beats, measured on the signal band-passed from 5 to 20 Hz, in millivolts at the amplifier output pin. *Boards agree* is the F1 score (1.00 is perfect) between the beats found independently on board A and board B, counting two beats as the same if they are within 40 ms. This is a consistency check, not an accuracy measure: there is no reference ECG or hand-labelled beats.
 
-## 2. Two amplifier boards at the same time (Nov 17 recording, 48 s, lying → tap → standing)
+**What the table shows.** Rest, breathing and standing give clear beats on both boards. Standing gave 20 beats in 15 s on both boards at the same rate. Flexing and moving are 3-5 times worse and cannot be read reliably, even by eye.
 
-| Quantity (pin mV, Board A unless stated) | Nov 15, rest (40 s window) | Nov 17, rest (first 10 s) |
+**What I tried on the moving recording.**
+- Band-passing from 10 to 25 Hz raised board A's beat-to-noise from about 6 to about 10, and made its detected beat spacing regular, but it is still well below the resting recordings.
+- Averaging the two boards did not help (6.2 to 6.8 at best), because the noise during movement is largely shared between them.
+- A polarity check (dropping beats that point against the usual direction in noisy stretches) gave plausible heart rates but lowered the board agreement, so I do not use it.
+- The signal-quality label marked the flexing recording as almost entirely poor and the moving recording as mostly fair or poor, while resting and standing recordings were mostly good.
+
+## What changed between the Nov 17 and later standing tests
+
+The Nov 17 standing test lost most of the beats, with both boards at their amplifier limits for much of it. Later standing recordings were clean. Several things changed together: the power source (battery or a laptop on battery instead of laptop USB power), electrode placement and spacing, the right-arm connections on board B, and [the third electrode, if you changed it]. I cannot say which change mattered most.
+
+## Noise investigation
+
+**Aliasing at 250 Hz.** With a 250 Hz sampling rate, anything above 125 Hz folds into the measured band. I sampled at 1000 Hz and looked at the spectrum up to 500 Hz with the Dev tab. [Your result in your own words: nothing meaningful between 125 and 500 Hz, and the spike near 50 Hz stayed at the same frequency.] That makes aliasing from that range an unlikely main cause. It does not rule out interference faster than 500 Hz, and it was tested on [laptop power / which power source].
+
+**Power source.** Strongest peaks above 10 Hz (whole recordings):
+
+| Recording | Power | Peaks |
 |---|---|---|
-| 60 Hz hum amplitude | 13 | 251 (B: 288) |
-| 40-125 Hz noise (RMS) | 24 | 246 (B: 280) |
-| Typical sample-to-sample step (median) | 19 | 237 (B: 273) |
+| Nov 17, standing | laptop USB | about 22.5, 44.9 and 60 Hz |
+| Nov 25, standing | battery | about 33.2, 59.6 and 60.5 Hz |
+| Nov 26, still | laptop on its charger | 22.5 and 60 Hz |
+| Nov 26, still and others | battery | 33.2 Hz, with a smaller one at 66.4 Hz |
 
-Nov 17 was about **10-20× noisier at rest** than Nov 15, depending on the measure. What changed between the two setups: the 3.3 V supply came from a GPIO pin instead of the regulated 3V3 pin,
-a new breadboard layout with more loose wire, reused gel electrodes, and two boards sharing the LA and RL electrodes. The cause was identified to be reused electrodes, and when I switched to new ones the noise dropped back down to nromal levels. 
+On board A the 40-55 Hz band measured about 485 mV rms in the Nov 17 recording and about 34 mV rms in the Nov 25 battery recording (about 14 times lower), and the 60 Hz mains band about 179 mV against about 83 mV. These came from different sessions, so I treat the 14x as a lead to be repeated under identical conditions. The origin of the peaks is not known. Switching noise from each power supply is a hypothesis, and so is aliasing of faster interference, which I plan to test by changing the sampling interval slightly: a real signal stays at the same frequency and an aliased one moves.
 
-| While standing (36-46 s) | |
-|---|---|
-| RMS of each board | 879 and 895 pin mV |
-| Correlation between boards A and B | 0.96 (0.69 at rest) |
-| RMS of A − B | 250 pin mV (28 % of A's RMS) |
-| 40-55 Hz band RMS, Board A | ≈ 940 pin mV (≈ 50 at rest) |
-| Share of samples at an amplifier limit | 17-19 % in the 1 s windows around 38 s and 42 s |
+## Board correlation
 
-- **Both boards failed together.** Their shared LA/RL electrodes carry the same disturbance into both amplifiers, so "switch to the other board" cannot help.
-- **The signal was pinned at the amplifier limits** (≈ 0.14 V and ≈ 3.1 V at the pin) for stretches of 2-3 s, so there is nothing to recover from those parts.
-- A tone-like hump around 45-50 Hz appears while standing. 45-50 Hz is not mains or physiology in the US; one candidate is higher-frequency interference aliased by the 250 Hz sampling
-  (a 300 Hz component appears at 50 Hz). **Unconfirmed** - the test is to sample faster and see whether the hump stays at 45-50 Hz.
-- **Software fix and its limit.** The page now ignores stretches pinned at a limit instead of filtering them as real data, and its auto-select takes them into account. That removed spurious
-  switching (118 board switches → 8 on the same file) but the denoised trace while standing still shows no visible beats: the heartbeat is buried. Only hardware changes can fix that.
-
-## 3. Next steps that would turn this into evidence
-
-1. Anti-alias: No band was found above 250 hz after switching to 1khz and therefore no need for antialiasing. 
-2. Validate on public data with labels: PhysioNet MIT-BIH Arrhythmia Database with the Noise Stress Test Database; report beat-detection sensitivity and positive predictive value
-   (AAMI EC57 style) and SNR improvement against standard baselines (band-pass, wavelet) at several noise levels.
-3. Walking test with an accelerometer to use motion as a noise reference.
-4. Compare against a reference recording (e.g. a consumer single-lead device) on the same person.
+On Nov 17, both boards failed together while standing, with a correlation of 0.96, which is consistent with the shared LA electrode being a single point of failure. It does not prove it, because two boards stuck at their amplifier limits would correlate anyway. In the later recordings the boards' noise was mostly independent at rest (correlation about -0.35 to -0.08, with each board having its own RA electrode) and rose to about 0.55 during flexing and movement. A test with a separate LA electrode per board is planned to see whether that decouples them.
